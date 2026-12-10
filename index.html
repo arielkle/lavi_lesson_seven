@@ -299,7 +299,7 @@ table.pt td:first-child{font-weight:800;white-space:nowrap}
   <div class="block">
    <label class="lbl" for="pasted">הדביקו את התכנון שלכם משיעורים 4–6</label>
    <p class="must"><b>חשוב:</b> הדביקו כאן את הטקסטים שהעתקתם באפליקציות של שיעורים 4–6, והגשתם ב־Classroom במשימות ״שלד מסלול הלמידה שלי״, ״המסלול המשודרג שלי״ ו״המלווה שפיתחתי״. המילוי האוטומטי מזהה רק את הטקסטים האלה. טקסט אחר, למשל תשובה של בינה מלאכותית, לא יזוהה.</p>
-   <p class="hint">פתחו את ההגשות שלכם ב־Classroom: המסלול (שיעור 4 או 5) ואם יש, גם המלווה (שיעור 6). העתיקו את הטקסטים והדביקו אותם כאן אחד אחרי השני, ולחצו ״מילוי אוטומטי״.</p>
+   <p class="hint">פתחו את ההגשות שלכם ב־Classroom משיעורים 4, 5 ו־6, העתיקו את הטקסטים והדביקו אותם כאן אחד אחרי השני, ולחצו ״מילוי אוטומטי״. אבני הדרך ונקודות הבקרה נמצאות רק בהגשה של שיעור 4, ולכן חשוב להדביק גם אותה.</p>
    <textarea id="pasted" maxlength="20000" style="min-height:120px" placeholder="המסלול המשודרג שלי…"></textarea>
    <div class="row-btns"><button class="btn primary small" id="parseBtn">מילוי אוטומטי מהטקסט</button><button class="btn small" id="exampleBtn">אין לי תכנון: טעינת הדוגמה מהיסטוריה</button></div>
    <p class="fb" id="parseFb" hidden aria-live="polite"></p>
@@ -590,7 +590,7 @@ $('#addCrit').addEventListener('click',()=>{if(S.crits.length<6){S.crits.push(''
 function parsePlan(txt){
  const lines=String(txt).split(/\r?\n/).map(l=>l.replace(/‏|‎/g,'').trim());
  const p={stages:[],crits:[],choice:[],support:[],prompt:[]};let mode='';
- const pushStage=(name,doing)=>{p.stages.push({name,doing:doing||'',mile:'',cp:''})};let si=0,cur=null;
+ const pushStage=(name,doing)=>{p.stages.push({name,doing:doing||'',mile:'',cp:''})};let si=0,cur=null,cellK=null;
  for(const raw of lines){const l=raw;let m;
   if(mode==='prompt'){if(/^2\. תיעוד הבדיקות/.test(l)){mode='';continue}p.prompt.push(raw);continue}
   if(!l){continue}
@@ -599,18 +599,26 @@ function parsePlan(txt){
    parts.slice(1).forEach(x=>{x=x.trim();let s;if((s=x.match(/^תחום דעת:\s*(.+)/)))p.subject=s[1].trim();else if((s=x.match(/^כיתה\s*(.+)/))){const k=GRADES.indexOf(s[1].trim());if(k>-1)p.grade=k}else if(/^בשלב:/.test(x)){}else if(!/^משך/.test(x)&&!p.subject)p.subject=x});continue}
   if((m=l.match(/^מטרת (?:התוכן|הלמידה)[^:]*:\s*(.+)$/))){if(!p.goal)p.goal=m[1].trim();mode='';continue}
   if(/^מטרת המיומנות/.test(l)){mode='';continue}
-  if(/^שלבי המסלול/.test(l)){mode='stages';si=0;continue}
+  if(/^שלבי המסלול/.test(l)){mode='stages';si=0;cur=null;cellK=null;continue}
   if(/^מדדי (?:ה)?הצלחה/.test(l)){mode='crits';if(p.crits.length)p.crits=[];continue}
   if((m=l.match(/^לוח בחירה:?\s*(.*)$/))){mode='choice';if(m[1])p.choice.push(m[1]);continue}
   if(/^שכבה 1/.test(l)){mode='support';continue}
   if(/^שכבה 2/.test(l)){mode='support';p.support.push('העמקה:');continue}
   if(/^(השינוי המשמעותי|מה שיפרתי|רפלקציה|המלווה שפיתחתי|המסלול המשודרג שלי|שלד מסלול הלמידה שלי|3\. המחוון|4\. השינוי|5\. מסמך)/.test(l)){mode='';continue}
   if(mode==='stages'){
-   if((m=l.match(/^(\d)\.\s*([^\t]+?)(?:\t+(.*))?$/))){let name=m[2].trim(),cells=(m[3]||'').split('\t').map(x=>x.trim());
-    const c=name.indexOf(': ');let doing=cells[0]||'';if(c>-1&&!doing){doing=name.slice(c+2).trim();name=name.slice(0,c).trim()}
+   if(/^(שלב|מה התלמיד עושה|פעילות חקר או חשיבה|אבן דרך|נקודת בקרה)(\t|$)/.test(l))continue;
+   const cells0=l.split('\t').map(x=>x.trim()),labeled=/^(מה התלמיד עושה|פעילות חקר או חשיבה|אבן דרך|נקודת בקרה):/.test(l);
+   let num=cells0[0].match(/^(\d)\.\s*(.+)$/);
+   if(!num&&!labeled){
+    if(cur&&cellK!=null&&cellK<4&&cells0.length===1){const v=l==='—'?'':l,k=cellK++;if(v){if(k===0)cur.doing=v;else if(k===2)cur.mile=v;else if(k===3)cur.cp=v}continue}
+    const c=cells0[0].indexOf(': ');if((c>0&&c<=40)||cells0.length>1)num=[null,'',cells0[0]]}
+   if(num){let name=num[2].trim();const cells=cells0.slice(1);let doing=cells[0]&&cells[0]!=='—'?cells[0]:'';
+    const c=name.indexOf(': ');if(c>-1&&!doing){doing=name.slice(c+2).trim();name=name.slice(0,c).trim()}
     if(p.stages[si]){const o=p.stages[si];if(name)o.name=name;if(doing)o.doing=doing}else pushStage(name,doing);
-    cur=p.stages[si];si++;if(cells[2])cur.mile=cells[2];if(cells[3])cur.cp=cells[3];continue}
-   const st=cur;if(!st)continue;
+    cur=p.stages[si];si++;
+    if(cells.length){if(cells[2]&&cells[2]!=='—')cur.mile=cells[2];if(cells[3]&&cells[3]!=='—')cur.cp=cells[3];cellK=null}else cellK=c>-1?null:0;
+    continue}
+   const st=cur;if(!st)continue;cellK=null;
    if((m=l.match(/^מה התלמיד עושה:\s*(.+)$/))){if(m[1].trim()!=='—')st.doing=m[1].trim();continue}
    if((m=l.match(/^אבן דרך:\s*(.+)$/))){if(m[1].trim()!=='—')st.mile=m[1].trim();continue}
    if((m=l.match(/^נקודת בקרה:\s*(.+)$/))){if(m[1].trim()!=='—')st.cp=m[1].trim();continue}
