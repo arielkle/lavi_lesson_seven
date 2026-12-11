@@ -754,7 +754,9 @@ function renderSummary(){
  $('#sumTable').innerHTML='<thead><tr><th>תחנה</th><th>סוג</th><th>מה עושים</th><th>איך בודקים</th></tr></thead><tbody>'+CLASS_ORDER.map(id=>{const s=S.st[id];
   return '<tr><td>'+esc(stTitle(id))+'</td><td>'+TYPE_LBL[s.type]+(s.todo?' · יושלם':'')+'</td><td>'+(tr(s.doing)?esc(tr(s.doing)):'<span class="hint">חסר</span>')+'</td><td>'+(tr(s.check)?esc(tr(s.check)):'<span class="hint">חסר</span>')+'</td></tr>'}).join('')+'</tbody>';
  $('#copyFallback').hidden=true}
-function subPlain(){const L=['הכיתה העצמאית שבניתי','הקישור לכיתה: '+(tr(S.classLink)||'(לא הודבק)'),'נושא ב־Classroom: '+topicTitle(),'','התחנות, לפי הסדר בכיתה:'];
+function subPlain(){const L=['הכיתה העצמאית שבניתי','הקישור לכיתה: '+(tr(S.classLink)||'(לא הודבק)'),'נושא ב־Classroom: '+topicTitle()];
+ const mt=[tr(S.subject)?'תחום דעת: '+tr(S.subject):'',S.grade!=null?'כיתה '+GRADES[S.grade]:''].filter(Boolean);if(mt.length)L.push(mt.join(' · '));if(tr(S.goal))L.push('מטרת הלמידה: '+tr(S.goal).replace(/\n/g,' '));
+ L.push('','התחנות, לפי הסדר בכיתה:');
  CLASS_ORDER.forEach((id,i)=>{const s=S.st[id];L.push((i+1)+'. '+stTitle(id)+' ('+TYPE_LBL[s.type]+(s.todo?', חלק מהחומרים יושלמו בהמשך':'')+')');if(tr(s.doing))L.push('   מה עושים: '+tr(s.doing).replace(/\n/g,' '));if(tr(s.check))L.push('   איך בודקים: '+tr(s.check))});
  L.push('','רשימת תיקונים: '+(tr(S.fixes)||'(לא נכתבה)'),'','צילום מסך של רצף התחנות מצורף להגשה.');return L.join('\n')}
 $('#copySub').addEventListener('click',()=>{if(!tr(S.classLink))toast('לא הדבקתם קישור לכיתה. ההגשה תועתק בלעדיו');copyText(subPlain(),'ההגשה הועתקה',()=>{$('#copiedSub').hidden=false})});
